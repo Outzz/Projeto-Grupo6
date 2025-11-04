@@ -1,49 +1,55 @@
-import { Plano } from "../models/Plano";
-import { PlanoRepository } from "../repositories/PlanoRepository";
+import { Plano } from "../model/plano";
 
 export class PlanoService {
-  private planoRepository: PlanoRepository;
+  lista: Plano[] = [];
 
-  constructor() {
-    this.planoRepository = new PlanoRepository();
-  }
-
-  async criarPlano(dados: {
+  criarPlano(plano: {
     nome: string;
     descricao: string;
-    valor: number;
-    duracao: string;
-    beneficios: string[];
-  }) {
-    const plano = Plano.create(
-      dados.nome,
-      dados.descricao,
-      dados.valor,
-      dados.duracao,
-      dados.beneficios
+    preco: string;
+    duracaoMeses: string;
+  }): Plano {
+    const novoPlano = Plano.create(
+      plano.nome,
+      plano.descricao,
+      plano.preco,
+      plano.duracaoMeses
     );
+    this.lista.push(novoPlano);
+    return novoPlano;
+  }
 
-    await this.planoRepository.save(plano);
+  listarPlanos(): Plano[] {
+    return this.lista;
+  }
+
+  buscarPlanoPorNome(nome: string): Plano | undefined {
+    return this.lista.find((plano) => plano.getNome() === nome);
+  }
+
+  editarPlano(
+    nome: string,
+    dados: {
+      descricao?: string;
+      preco?: number;
+      duracaoMeses?: number;
+    }
+  ): Plano | undefined {
+    const plano = this.lista.find((p) => p.getNome() === nome);
+    if (!plano) return undefined;
+
+    if (dados.descricao) plano.setDescricao(dados.descricao);
+    if (dados.preco !== undefined) plano.setPreco(dados.preco);
+    if (dados.duracaoMeses !== undefined)
+      plano.setDuracaoMeses(dados.duracaoMeses);
+
     return plano;
   }
 
-  async listarPlanos() {
-    return await this.planoRepository.findAll();
-  }
-
-  async buscarPlanoPorId(id: string) {
-    const plano = await this.planoRepository.findById(id);
-    if (!plano) throw new Error("Plano não encontrado");
-    return plano;
-  }
-
-  async atualizarPlano(id: string, dados: any) {
-    await this.buscarPlanoPorId(id); // verifica se existe
-    await this.planoRepository.update(id, dados);
-  }
-
-  async deletarPlano(id: string) {
-    await this.buscarPlanoPorId(id); // verifica se existe
-    await this.planoRepository.delete(id);
+  deletarPlano(nome: string): boolean {
+    const index = this.lista.findIndex((p) => p.getNome() === nome);
+    if (index === -1) return false;
+    this.lista.splice(index, 1);
+    return true;
   }
 }

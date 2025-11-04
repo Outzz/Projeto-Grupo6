@@ -1,61 +1,55 @@
-import { Matricula } from "../models/Matricula";
-import { MatriculaRepository } from "../repositories/MatriculaRepository";
-import { AlunoRepository } from "../repositories/AlunoRepository";
-import { PlanoRepository } from "../repositories/PlanoRepository";
+import { Matricula } from "../model/matricula";
+import { Plano } from "../model/plano";
 
 export class MatriculaService {
-  private matriculaRepository: MatriculaRepository;
-  private alunoRepository: AlunoRepository;
-  private planoRepository: PlanoRepository;
+  lista: Matricula[] = [];
 
-  constructor() {
-    this.matriculaRepository = new MatriculaRepository();
-    this.alunoRepository = new AlunoRepository();
-    this.planoRepository = new PlanoRepository();
+  criarMatricula(matricula: {
+    nomeAluno: string;
+    cpf: string;
+    plano: Plano;
+    dataInicio: string;
+  }): Matricula {
+    const novaMatricula = Matricula.create(
+      matricula.nomeAluno,
+      matricula.cpf,
+      matricula.plano,
+      matricula.dataInicio
+    );
+    this.lista.push(novaMatricula);
+    return novaMatricula;
   }
 
-  async criarMatricula(dados: {
-    alunoId: string;
-    planoId: string;
-    dataInicio: Date;
-    mesesDuracao: number;
-    valorPago: number;
-    formaPagamento: 'dinheiro' | 'cartao_credito' | 'cartao_debito' | 'pix' | 'boleto';
-  }) {
-    // Verifica se aluno existe
-    const aluno = await this.alunoRepository.findById(dados.alunoId);
-    if (!aluno) throw new Error("Aluno não encontrado");
+  listarMatriculas(): Matricula[] {
+    return this.lista;
+  }
 
-    // Verifica se plano existe
-    const plano = await this.planoRepository.findById(dados.planoId);
-    if (!plano) throw new Error("Plano não encontrado");
+  buscarMatriculaPorCPF(cpf: string): Matricula | undefined {
+    return this.lista.find((m) => m.getCpf() === cpf);
+  }
 
-    const matricula = Matricula.create(
-      dados.alunoId,
-      dados.planoId,
-      dados.dataInicio,
-      dados.mesesDuracao,
-      dados.valorPago,
-      dados.formaPagamento
-    );
+  editarMatricula(
+    cpf: string,
+    dados: {
+      nomeAluno?: string;
+      plano?: Plano;
+      dataInicio?: string;
+    }
+  ): Matricula | undefined {
+    const matricula = this.lista.find((m) => m.getCpf() === cpf);
+    if (!matricula) return undefined;
 
-    await this.matriculaRepository.save(matricula);
+    if (dados.nomeAluno) matricula.setNomeAluno(dados.nomeAluno);
+    if (dados.plano) matricula.setPlano(dados.plano);
+    if (dados.dataInicio) matricula.setDataInicio(dados.dataInicio);
+
     return matricula;
   }
 
-  async listarMatriculas() {
-    return await this.matriculaRepository.findAll();
-  }
-
-  async listarMatriculasAtivas() {
-    return await this.matriculaRepository.findAtivas();
-  }
-
-  async buscarMatriculasPorAluno(alunoId: string) {
-    return await this.matriculaRepository.findByAlunoId(alunoId);
-  }
-
-  async cancelarMatricula(id: string) {
-    await this.matriculaRepository.update(id, { status: 'cancelada' });
+  deletarMatricula(cpf: string): boolean {
+    const index = this.lista.findIndex((m) => m.getCpf() === cpf);
+    if (index === -1) return false;
+    this.lista.splice(index, 1);
+    return true;
   }
 }
