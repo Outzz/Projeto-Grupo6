@@ -1,55 +1,161 @@
-import { Request, Response } from "express";
-import { PlanoService } from "../services/PlanoService";
+import { app } from "../server";
+import { PlanoService } from "../service/PlanoService";
+import { Plano, TipoPlano } from "../model/Plano";
 
-export class PlanoController {
-  private planoService: PlanoService;
+export function PlanoController() {
+  const service = new PlanoService();
 
-  constructor() {
-    this.planoService = new PlanoService();
-  }
+  app.get("/planos/tipos", (req, res) => {
+    const planosDisponiveis = Plano.listarTodosPlanos();
+    res.json(planosDisponiveis);
+  });
 
-  async criar(req: Request, res: Response) {
-    try {
-      const plano = await this.planoService.criarPlano(req.body);
-      res.status(201).json(plano);
-    } catch (error: any) {
-      res.status(400).json({ erro: error.message });
+  app.get("/planos", (req, res) => {
+    const planos = service.listarPlanos();
+    const planosFormatados = planos.map((plano) => ({
+      id: plano.getId(),
+      clienteNome: plano.getClienteNome(),
+      clienteEmail: plano.getClienteEmail(),
+      clienteTelefone: plano.getClienteTelefone(),
+      tipoPlano: plano.getTipoPlano(),
+      precoMensal: plano.getPrecoMensal(),
+      dataInicio: plano.getDataInicio(),
+      ativo: plano.getAtivo(),
+    }));
+    res.json(planosFormatados);
+  });
+
+  app.post("/planos", (req, res) => {
+    const dadosPlano = req.body;
+    const novoPlano = service.criarPlano(dadosPlano);
+    res.status(201).json({
+      status: "Plano criado com sucesso",
+      id: novoPlano.getId(),
+      cliente: novoPlano.getClienteNome(),
+      plano: novoPlano.getTipoPlano(),
+      preco: novoPlano.getPrecoMensal(),
+    });
+  });
+
+  app.get("/planos/:id", (req, res) => {
+    const { id } = req.params;
+    const plano = service.buscarPlanoPorId(id);
+    res.json({
+      id: plano.getId(),
+      clienteNome: plano.getClienteNome(),
+      clienteEmail: plano.getClienteEmail(),
+      clienteTelefone: plano.getClienteTelefone(),
+      tipoPlano: plano.getTipoPlano(),
+      precoMensal: plano.getPrecoMensal(),
+      dataInicio: plano.getDataInicio(),
+      ativo: plano.getAtivo(),
+    });
+  });
+
+  app.put("/planos/:id", (req, res) => {
+    const { id } = req.params;
+    const dados = req.body;
+    const planoAtualizado = service.editarPlano(id, dados);
+    res.json({
+      status: "Plano atualizado com sucesso",
+      dados: {
+        id: planoAtualizado.getId(),
+        clienteNome: planoAtualizado.getClienteNome(),
+        clienteEmail: planoAtualizado.getClienteEmail(),
+        clienteTelefone: planoAtualizado.getClienteTelefone(),
+        tipoPlano: planoAtualizado.getTipoPlano(),
+        precoMensal: planoAtualizado.getPrecoMensal(),
+        ativo: planoAtualizado.getAtivo(),
+      },
+    });
+  });
+
+  app.post("/planos/:id/cancelar", (req, res) => {
+    const { id } = req.params;
+    const plano = service.cancelarPlano(id);
+    res.json({
+      status: "Plano cancelado com sucesso",
+      id: plano.getId(),
+      cliente: plano.getClienteNome(),
+      ativo: plano.getAtivo(),
+    });
+  });
+
+  app.post("/planos/:id/reativar", (req, res) => {
+    const { id } = req.params;
+    const plano = service.reativarPlano(id);
+    res.json({
+      status: "Plano reativado com sucesso",
+      id: plano.getId(),
+      cliente: plano.getClienteNome(),
+      ativo: plano.getAtivo(),
+    });
+  });
+
+  app.get("/planos/buscar", (req, res) => {
+    const { nome, tipo, status } = req.query;
+
+    // Filtro por nome do cliente
+    if (nome) {
+      const planos = service.filtrarPlanosPorNome(nome as string);
+      const planosFormatados = planos.map((plano) => ({
+        id: plano.getId(),
+        clienteNome: plano.getClienteNome(),
+        clienteEmail: plano.getClienteEmail(),
+        clienteTelefone: plano.getClienteTelefone(),
+        tipoPlano: plano.getTipoPlano(),
+        precoMensal: plano.getPrecoMensal(),
+        ativo: plano.getAtivo(),
+      }));
+      return res.status(200).json(planosFormatados);
     }
-  }
 
-  async listar(req: Request, res: Response) {
-    try {
-      const planos = await this.planoService.listarPlanos();
-      res.json(planos);
-    } catch (error: any) {
-      res.status(500).json({ erro: error.message });
+    // Filtro por tipo de plano
+    if (tipo) {
+      const planos = service.filtrarPlanosPorTipo(tipo as any);
+      const planosFormatados = planos.map((plano) => ({
+        id: plano.getId(),
+        clienteNome: plano.getClienteNome(),
+        clienteEmail: plano.getClienteEmail(),
+        clienteTelefone: plano.getClienteTelefone(),
+        tipoPlano: plano.getTipoPlano(),
+        precoMensal: plano.getPrecoMensal(),
+        ativo: plano.getAtivo(),
+      }));
+      return res.status(200).json(planosFormatados);
     }
-  }
 
-  async buscarPorId(req: Request, res: Response) {
-    try {
-      const plano = await this.planoService.buscarPlanoPorId(req.params.id);
-      res.json(plano);
-    } catch (error: any) {
-      res.status(404).json({ erro: error.message });
+    // Filtro por status (ativo/inativo)
+    if (status === "ativo") {
+      const planos = service.filtrarPlanosAtivos();
+      const planosFormatados = planos.map((plano) => ({
+        id: plano.getId(),
+        clienteNome: plano.getClienteNome(),
+        clienteEmail: plano.getClienteEmail(),
+        clienteTelefone: plano.getClienteTelefone(),
+        tipoPlano: plano.getTipoPlano(),
+        precoMensal: plano.getPrecoMensal(),
+        ativo: plano.getAtivo(),
+      }));
+      return res.status(200).json(planosFormatados);
     }
-  }
 
-  async atualizar(req: Request, res: Response) {
-    try {
-      await this.planoService.atualizarPlano(req.params.id, req.body);
-      res.json({ mensagem: "Plano atualizado com sucesso" });
-    } catch (error: any) {
-      res.status(400).json({ erro: error.message });
+    if (status === "inativo") {
+      const planos = service.filtrarPlanosInativos();
+      const planosFormatados = planos.map((plano) => ({
+        id: plano.getId(),
+        clienteNome: plano.getClienteNome(),
+        clienteEmail: plano.getClienteEmail(),
+        clienteTelefone: plano.getClienteTelefone(),
+        tipoPlano: plano.getTipoPlano(),
+        precoMensal: plano.getPrecoMensal(),
+        ativo: plano.getAtivo(),
+      }));
+      return res.status(200).json(planosFormatados);
     }
-  }
 
-  async deletar(req: Request, res: Response) {
-    try {
-      await this.planoService.deletarPlano(req.params.id);
-      res.json({ mensagem: "Plano deletado com sucesso" });
-    } catch (error: any) {
-      res.status(400).json({ erro: error.message });
-    }
-  }
+    return res.status(400).json({
+      mensagem: "Parâmetros de busca inválidos. Use: nome, tipo, ou status (ativo/inativo)",
+    });
+  });
 }

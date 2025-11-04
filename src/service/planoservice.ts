@@ -1,4 +1,4 @@
-import { Plano } from "../model/plano";
+import { Plano } from "../model/Plano";
 
 export class PlanoService {
   lista: Plano[] = [];

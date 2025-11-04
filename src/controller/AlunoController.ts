@@ -1,55 +1,87 @@
-import { Request, Response } from "express";
-import { AlunoService } from "../services/AlunoService";
+import { app } from "../server";
+import { AlunoService } from "../service/AlunoService";
 
-export class AlunoController {
-  private alunoService: AlunoService;
+export function AlunoController() {
+  const service = new AlunoService();
 
-  constructor() {
-    this.alunoService = new AlunoService();
-  }
+  app.get("/alunos", (req, res) => {
+    const alunos = service.listarAlunos();
+    const alunosSemSenha = alunos.map((aluno) => ({
+      id: aluno.getId(),
+      nome: aluno.getNome(),
+      email: aluno.getEmail(),
+      telefone: aluno.getTelefone(),
+    }));
+    res.json(alunosSemSenha);
+  });
 
-  async criar(req: Request, res: Response) {
+  app.post("/alunos", (req, res) => {
     try {
-      const aluno = await this.alunoService.criarAluno(req.body);
+      const dadosAluno = req.body;
+      const novoAluno = service.criarAluno(dadosAluno);
       res.status(201).json({
-        id: aluno.getId(),
-        nome: aluno.getNome(),
-        email: aluno.getEmail()
+        status: "Aluno criado com sucesso",
+        id: novoAluno.getId(),
       });
-    } catch (error: any) {
-      res.status(400).json({ erro: error.message });
+    } catch (e: any) {
+      return res.status(400).json({ erro: e.message });
     }
-  }
+  });
 
-  async listar(req: Request, res: Response) {
+  app.put("/alunos/:email", (req, res) => {
     try {
-      const alunos = await this.alunoService.listarAlunos();
-      res.json(alunos);
-    } catch (error: any) {
-      res.status(500).json({ erro: error.message });
+      const { email } = req.params;
+      const dados = req.body;
+      const alunoAtualizado = service.editarAluno(email, dados);
+      res.json({
+        status: "Aluno atualizado com sucesso",
+        dados: {
+          id: alunoAtualizado.getId(),
+          nome: alunoAtualizado.getNome(),
+          email: alunoAtualizado.getEmail(),
+          telefone: alunoAtualizado.getTelefone(),
+        },
+      });
+    } catch (e: any) {
+      return res.status(404).json({ erro: e.message });
     }
-  }
+  });
 
-  async buscarPorId(req: Request, res: Response) {
-    try {
-      const aluno = await this.alunoService.buscarAlunoPorId(req.params.id);
-      res.json(aluno);
-    } catch (error: any) {
-      res.status(404).json({ erro: error.message });
-    }
-  }
-
-  async login(req: Request, res: Response) {
+  app.post("/alunos/autenticacao", (req, res) => {
     try {
       const { email, senha } = req.body;
-      const aluno = await this.alunoService.autenticar(email, senha);
+      const aluno = service.autenticar(email, senha);
       res.json({
+        status: "Autenticado com sucesso",
+        dados: {
+          id: aluno.getId(),
+          nome: aluno.getNome(),
+          email: aluno.getEmail(),
+          telefone: aluno.getTelefone(),
+        },
+      });
+    } catch (e: any) {
+      return res.status(401).json({ erro: e.message || "Não autorizado" });
+    }
+  });
+
+  app.get("/alunos/buscar", (req, res) => {
+    const { nome } = req.query;
+
+    // Filtro por nome (retorna lista)
+    if (nome) {
+      const alunos = service.filtrarAlunosPorNome(nome as string);
+      const alunosSemSenha = alunos.map((aluno) => ({
         id: aluno.getId(),
         nome: aluno.getNome(),
-        email: aluno.getEmail()
-      });
-    } catch (error: any) {
-      res.status(401).json({ erro: error.message });
+        email: aluno.getEmail(),
+        telefone: aluno.getTelefone(),
+      }));
+      return res.status(200).json(alunosSemSenha);
     }
-  }
+
+    return res.status(400).json({
+      mensagem: "Parâmetros de busca inválidos. Use: nome",
+    });
+  });
 }
