@@ -1,62 +1,115 @@
+export type TipoPlano = 
+  | "musculacao" 
+  | "zumba" 
+  | "pilates" 
+  | "musculacao+pilates" 
+  | "zumba+pilates" 
+  | "musculacao+zumba";
+
 export class Plano {
+  private static precos: Record<TipoPlano, number> = {
+    "musculacao": 150,
+    "zumba": 120,
+    "pilates": 210,
+    "musculacao+pilates": 350,
+    "zumba+pilates": 299.99,
+    "musculacao+zumba": 200
+  };
+
   constructor(
     private id: string,
-    private nome: string,
-    private descricao: string,
-    private valor: number,
-    private duracao: string,
-    private beneficios: string[],
+    private clienteNome: string,
+    private clienteEmail: string,
+    private clienteTelefone: string,
+    private tipoPlano: TipoPlano,
+    private dataInicio: Date,
     private ativo: boolean = true
   ) {
-    if (!nome) throw new Error("nome obrigatório");
-    if (!descricao) throw new Error("descrição obrigatória");
-    if (!valor) throw new Error("valor obrigatório");
-    if (!duracao) throw new Error("duração obrigatória");
-    if (valor <= 0) throw new Error("valor deve ser maior que zero");
-    if (nome.length < 3) throw new Error("nome muito curto");
+    if (!clienteNome) throw new Error("nome do cliente obrigatório");
+    if (!clienteEmail) throw new Error("email do cliente obrigatório");
+    if (!clienteTelefone) throw new Error("telefone do cliente obrigatório");
+    if (!tipoPlano) throw new Error("tipo de plano obrigatório");
+    if (clienteNome.length < 3) throw new Error("nome muito curto");
+    if (!this.validarTipoPlano(tipoPlano)) throw new Error("tipo de plano inválido");
   }
 
   static create(
-    nome: string,
-    descricao: string,
-    valor: number,
-    duracao: string,
-    beneficios: string[]
+    clienteNome: string,
+    clienteEmail: string,
+    clienteTelefone: string,
+    tipoPlano: TipoPlano
   ) {
     const id = crypto.randomUUID();
-    return new Plano(id, nome, descricao, valor, duracao, beneficios);
+    const dataInicio = new Date();
+    return new Plano(id, clienteNome, clienteEmail, clienteTelefone, tipoPlano, dataInicio);
   }
 
-  desativar(): void {
-    this.ativo = false;
+  private validarTipoPlano(tipo: string): boolean {
+    return tipo in Plano.precos;
   }
 
-  ativar(): void {
-    this.ativo = true;
+  static getPreco(tipoPlano: TipoPlano): number {
+    return Plano.precos[tipoPlano];
+  }
+
+  static listarTodosPlanos(): { tipo: TipoPlano; preco: number }[] {
+    return Object.entries(Plano.precos).map(([tipo, preco]) => ({
+      tipo: tipo as TipoPlano,
+      preco
+    }));
   }
 
   // Getters
-  getId(): string { return this.id; }
-  getNome(): string { return this.nome; }
-  getDescricao(): string { return this.descricao; }
-  getValor(): number { return this.valor; }
-  getDuracao(): string { return this.duracao; }
-  getBeneficios(): string[] { return this.beneficios; }
-  isAtivo(): boolean { return this.ativo; }
+  getId(): string {
+    return this.id;
+  }
+
+  getClienteNome(): string {
+    return this.clienteNome;
+  }
+
+  getClienteEmail(): string {
+    return this.clienteEmail;
+  }
+
+  getClienteTelefone(): string {
+    return this.clienteTelefone;
+  }
+
+  getTipoPlano(): TipoPlano {
+    return this.tipoPlano;
+  }
+
+  getDataInicio(): Date {
+    return this.dataInicio;
+  }
+
+  getAtivo(): boolean {
+    return this.ativo;
+  }
+
+  getPrecoMensal(): number {
+    return Plano.precos[this.tipoPlano];
+  }
 
   // Setters
-  setNome(nome: string): void {
-    if (!nome || nome.length < 3) throw new Error("nome inválido");
-    this.nome = nome;
+  setClienteNome(nome: string): void {
+    this.clienteNome = nome;
   }
 
-  setDescricao(descricao: string): void {
-    if (!descricao) throw new Error("descrição obrigatória");
-    this.descricao = descricao;
+  setClienteEmail(email: string): void {
+    this.clienteEmail = email;
   }
 
-  setValor(valor: number): void {
-    if (valor <= 0) throw new Error("valor deve ser maior que zero");
-    this.valor = valor;
+  setClienteTelefone(telefone: string): void {
+    this.clienteTelefone = telefone;
+  }
+
+  setTipoPlano(tipoPlano: TipoPlano): void {
+    this.tipoPlano = tipoPlano;
+  }
+
+  setAtivo(ativo: boolean): void {
+    this.ativo = ativo;
   }
 }
